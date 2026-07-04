@@ -46,6 +46,13 @@ function Escape-Xml([string]$s) {
 
 # --- Title + 3rd context line, depending on the event ---
 if ($hookEvent -eq "Notification") {
+    # The Notification hook fires for MANY notification_type values, and most are NOT "you must decide
+    # something": idle_prompt (just idle, waiting), auth_success, agent_completed, elicitation_complete /
+    # elicitation_response. Only raise the ⚠️ attention toast when Claude is genuinely WAITING ON YOU:
+    # a tool-permission prompt, a subagent asking for input, or an MCP elicitation dialog. Anything else
+    # is informational -> stay silent (return), so we never fire a false ⚠️. See CLAUDE.md trap #8.
+    $needsInput = @('permission_prompt', 'agent_needs_input', 'elicitation_dialog')
+    if ($data.notification_type -notin $needsInput) { return }
     $title = "⚠️ Claude needs your attention"
     $line3 = $data.message                      # the actual reason (e.g. "Claude needs your permission to use Bash")
 } else {
